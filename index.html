@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国輸入 原価計算ツール</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;background:#EFF2F7;color:#1E293B;min-height:100vh}
+
+/* HEADER */
+header{background:linear-gradient(135deg,#1E40AF,#3B82F6);color:#fff;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+header h1{font-size:20px;font-weight:700;letter-spacing:-.3px}
+#rateBox{background:rgba(255,255,255,.15);border-radius:8px;padding:8px 14px;font-size:13px;text-align:right;backdrop-filter:blur(4px)}
+#rateBox .rate-val{font-size:18px;font-weight:700;margin-top:2px}
+#rateBox button{background:rgba(255,255,255,.25);border:none;border-radius:5px;color:#fff;font-size:11px;padding:2px 8px;cursor:pointer;margin-top:4px}
+#rateBox button:hover{background:rgba(255,255,255,.4)}
+
+/* LAYOUT */
+main{max-width:1280px;margin:0 auto;padding:20px 16px}
+.grid{display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+/* CARDS */
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:16px;overflow:hidden}
+.card-header{background:#F8FAFF;border-bottom:1px solid #E2E8F0;padding:12px 18px;font-size:13px;font-weight:600;color:#475569;display:flex;align-items:center;gap:8px}
+.card-header .icon{font-size:16px}
+.card-body{padding:16px 18px}
+
+/* FORM ELEMENTS */
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.row.three{grid-template-columns:1fr 1fr 1fr}
+.row.full{grid-template-columns:1fr;margin-bottom:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+label{font-size:12px;color:#64748B;font-weight:500}
+input[type=text],input[type=number],select,textarea{
+  border:1px solid #CBD5E1;border-radius:7px;padding:8px 10px;
+  font-size:13px;color:#1E293B;width:100%;transition:border-color .15s;
+  background:#fff;
+}
+input:focus,select:focus{outline:none;border-color:#3B82F6;box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+input[readonly]{background:#F1F5F9;color:#64748B}
+.unit{font-size:11px;color:#94A3B8;margin-top:2px}
+.hint{font-size:11px;color:#94A3B8;margin-top:6px;padding:6px 10px;background:#F8FAFF;border-radius:5px;border-left:3px solid #93C5FD}
+
+/* IMAGE PREVIEW */
+#imgPreview{width:80px;height:80px;border-radius:8px;object-fit:cover;border:1px solid #E2E8F0;display:none}
+
+/* TOGGLE */
+.toggle-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.toggle-row label{font-size:12px;color:#475569;cursor:pointer}
+input[type=checkbox]{width:16px;height:16px;accent-color:#3B82F6;cursor:pointer}
+
+/* BUTTONS */
+.btn{border:none;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:#2563EB;color:#fff;width:100%}
+.btn-primary:hover{background:#1D4ED8}
+.btn-clear{background:#F1F5F9;color:#64748B;width:100%}
+.btn-clear:hover{background:#E2E8F0}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+.btn-edit{background:#EFF6FF;color:#2563EB}
+.btn-edit:hover{background:#DBEAFE}
+.btn-del{background:#FEF2F2;color:#DC2626}
+.btn-del:hover{background:#FEE2E2}
+.btn-export{background:#ECFDF5;color:#059669}
+.btn-export:hover{background:#D1FAE5}
+
+/* RESULTS */
+.cost-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #F1F5F9;font-size:13px}
+.cost-row:last-child{border-bottom:none}
+.cost-label{color:#64748B}
+.cost-val{font-weight:600;color:#1E293B;font-variant-numeric:tabular-nums}
+.cost-row.total{background:#F8FAFF;margin:8px -18px -16px;padding:12px 18px 12px;border-bottom:none;border-top:2px solid #E2E8F0}
+.cost-row.total .cost-label{font-weight:700;color:#1E293B;font-size:14px}
+.cost-row.total .cost-val{font-size:16px;color:#2563EB}
+
+/* PROFIT BOX */
+.profit-box{border-radius:10px;padding:16px;text-align:center;margin-top:12px}
+.profit-box.ok{background:linear-gradient(135deg,#ECFDF5,#D1FAE5);border:2px solid #34D399}
+.profit-box.ng{background:linear-gradient(135deg,#FFF7ED,#FEE2E2);border:2px solid #FCA5A5}
+.profit-box.neutral{background:#F8FAFF;border:2px solid #E2E8F0}
+.profit-rate{font-size:42px;font-weight:800;line-height:1}
+.profit-rate.ok{color:#059669}
+.profit-rate.ng{color:#DC2626}
+.profit-rate.neutral{color:#94A3B8}
+.profit-label{font-size:13px;margin-top:4px;color:#475569}
+.verdict{font-size:16px;font-weight:700;margin-top:8px}
+.verdict.ok{color:#059669}
+.verdict.ng{color:#DC2626}
+.profit-sub{font-size:12px;color:#64748B;margin-top:4px}
+
+/* PRODUCT LIST */
+.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.list-header h2{font-size:16px;font-weight:700}
+.count-badge{background:#EFF6FF;color:#2563EB;font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#F8FAFF;padding:10px 12px;text-align:left;font-weight:600;color:#475569;border-bottom:2px solid #E2E8F0;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+tr:hover td{background:#FAFBFF}
+.td-name{font-weight:600;color:#1E293B;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-img{width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid #E2E8F0}
+.badge-ok{background:#ECFDF5;color:#059669;font-size:11px;font-weight:700;padding:3px 8px;border-radius:12px}
+.badge-ng{background:#FEF2F2;color:#DC2626;font-size:11px;font-weight:700;padding:3px 8px;border-radius:12px}
+.td-actions{display:flex;gap:6px}
+.empty-state{text-align:center;padding:48px 24px;color:#94A3B8}
+.empty-state .icon{font-size:40px;margin-bottom:12px}
+
+/* SCROLLABLE TABLE */
+.table-wrap{overflow-x:auto}
+
+/* INTL SHIPPING CALC DISPLAY */
+.calc-hint{background:#FFF7ED;border:1px solid #FED7AA;border-radius:7px;padding:8px 12px;font-size:12px;color:#92400E;margin-top:8px;display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🇨🇳 中国輸入 原価計算ツール</h1>
+  <div id="rateBox">
+    <div>CNY / JPY 為替レート</div>
+    <div class="rate-val" id="rateVal">取得中...</div>
+    <button onclick="fetchRate()">更新</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+
+    <!-- LEFT: FORM -->
+    <div>
+
+      <!-- 商品情報 -->
+      <div class="card">
+        <div class="card-header"><span class="icon">📦</span> 商品情報</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="field" style="grid-column:1/-1">
+              <label>商品名</label>
+              <input type="text" id="productName" placeholder="例：LEDランタン 3個セット">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>カテゴリ</label>
+              <select id="category" onchange="calculate()">
+                <option value="toys">おもちゃ・ホビー</option>
+                <option value="sports">スポーツ・アウトドア</option>
+                <option value="goods">雑貨・ホーム</option>
+                <option value="custom">カスタム</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>商品URL（1688等）</label>
+              <input type="text" id="productUrl" placeholder="https://...">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>画像URL</label>
+              <input type="text" id="imageUrl" placeholder="https://..." oninput="previewImg()">
+            </div>
+            <div style="display:flex;align-items:center;padding-top:18px">
+              <img id="imgPreview" src="" alt="preview">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 仕入れコスト -->
+      <div class="card">
+        <div class="card-header"><span class="icon">💴</span> 仕入れコスト（中国側）</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="field">
+              <label>仕入れ値（CNY / 1個）</label>
+              <input type="number" id="unitPrice" placeholder="0" min="0" oninput="calculate()">
+              <span class="unit">例：500元</span>
+            </div>
+            <div class="field">
+              <label>仕入れ数量（個）</label>
+              <input type="number" id="quantity" placeholder="1" min="1" value="1" oninput="calculate()">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>中国国内送料（CNY）</label>
+              <input type="number" id="chinaShipping" placeholder="0" min="0" oninput="calculate()">
+              <span class="unit">仕入れ先 → CKB倉庫</span>
+            </div>
+            <div class="field">
+              <label>CKB代行手数料率（%）</label>
+              <input type="number" id="agencyFeeRate" placeholder="0" min="0" max="100" value="0" step="0.1" oninput="calculate()">
+              <span class="unit">スタンダードは月額制のため0%でもOK</span>
+            </div>
+          </div>
+          <div class="row full">
+            <div class="field">
+              <label>CKBプラン月額按分（円）</label>
+              <input type="number" id="monthlyFee" placeholder="0" min="0" oninput="calculate()">
+              <span class="unit">例：9,800円 ÷ この月の仕入れ商品数</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 国際輸送 -->
+      <div class="card">
+        <div class="card-header"><span class="icon">✈️</span> 国際輸送（CKB）</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="field">
+              <label>配送方法</label>
+              <select id="shippingMethod" onchange="onShippingMethodChange()">
+                <option value="sagawa">佐川急便（D2C）</option>
+                <option value="yamato">ヤマト運輸（D2C）</option>
+                <option value="manual">手動入力</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>実重量（kg）</label>
+              <input type="number" id="actualWeight" placeholder="0.5" min="0" step="0.1" oninput="calculate()">
+            </div>
+          </div>
+          <div class="row three" id="dimRow">
+            <div class="field">
+              <label>縦（cm）</label>
+              <input type="number" id="dimL" placeholder="20" min="0" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>横（cm）</label>
+              <input type="number" id="dimW" placeholder="15" min="0" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>高さ（cm）</label>
+              <input type="number" id="dimH" placeholder="10" min="0" oninput="calculate()">
+            </div>
+          </div>
+          <div id="shippingCalcHint" class="calc-hint"></div>
+          <div class="row full" id="manualShippingRow" style="display:none">
+            <div class="field">
+              <label>国際送料（CNY）</label>
+              <input type="number" id="manualShipping" placeholder="0" min="0" oninput="calculate()">
+            </div>
+          </div>
+          <div class="hint">📌 佐川D2C：0.5kg以下38元、以降0.5kgごと+10元 / ヤマト：0.5kg以下48元、以降+8元<br>容積重量（佐川：÷8000 / ヤマト：÷5000）と実重量の大きい方を適用</div>
+        </div>
+      </div>
+
+      <!-- 関税・消費税 -->
+      <div class="card">
+        <div class="card-header"><span class="icon">🏛️</span> 関税・輸入消費税</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="field">
+              <label>関税率（自動）</label>
+              <input type="text" id="autoCustomsRate" readonly>
+              <span class="unit">カテゴリから自動設定</span>
+            </div>
+            <div class="field">
+              <div class="toggle-row" style="margin-top:18px">
+                <input type="checkbox" id="useCustomCustoms" onchange="calculate()">
+                <label for="useCustomCustoms">手動で上書き</label>
+              </div>
+              <input type="number" id="customCustomsRate" placeholder="0" min="0" max="100" step="0.1" oninput="calculate()" disabled>
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="hint">📌 おもちゃ:0% / スポーツ:2.2% / 雑貨:4%（実際のHSコードで異なる場合があります）<br>輸入消費税 = (CIF価格 + 関税) × 10%（自動計算）</div>
+        </div>
+      </div>
+
+      <!-- 日本国内コスト -->
+      <div class="card">
+        <div class="card-header"><span class="icon">🇯🇵</span> 日本国内コスト</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="field">
+              <label>国内送料（円）</label>
+              <input type="number" id="domesticShipping" placeholder="0" min="0" oninput="calculate()">
+              <span class="unit">倉庫 → 自宅 / FBA倉庫</span>
+            </div>
+            <div class="field">
+              <label>梱包費（円）</label>
+              <input type="number" id="packaging" placeholder="0" min="0" oninput="calculate()">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>FBA手数料（円）</label>
+              <input type="number" id="fba" placeholder="0" min="0" oninput="calculate()">
+              <span class="unit">Amazonに発送委託する場合</span>
+            </div>
+            <div class="field">
+              <label>その他費用（円）</label>
+              <input type="number" id="otherCost" placeholder="0" min="0" oninput="calculate()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Amazon販売設定 -->
+      <div class="card">
+        <div class="card-header"><span class="icon">🛒</span> Amazon 販売設定</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="field">
+              <label>Amazon 販売価格（円）</label>
+              <input type="number" id="sellingPrice" placeholder="3980" min="0" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Amazon 手数料率（自動）</label>
+              <input type="text" id="autoAmazonFee" readonly>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <input type="checkbox" id="useCustomAmazonFee" onchange="calculate()">
+            <label for="useCustomAmazonFee">Amazon手数料率を手動で上書き</label>
+          </div>
+          <div class="field" id="customAmazonFeeField" style="display:none">
+            <input type="number" id="customAmazonFeeRate" placeholder="10" min="0" max="100" step="0.1" oninput="calculate()">
+            <span class="unit">%</span>
+          </div>
+          <div class="hint">📌 おもちゃ：¥1,500以上→15% / 未満→8% / スポーツ・雑貨：10%（2025年時点）</div>
+        </div>
+      </div>
+
+      <!-- 目標利益率 -->
+      <div class="card">
+        <div class="card-header"><span class="icon">🎯</span> 目標設定</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="field">
+              <label>目標利益率（%）</label>
+              <input type="number" id="targetMargin" placeholder="30" min="0" max="100" value="30" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>目標販売価格（自動計算）</label>
+              <input type="text" id="suggestedPrice" readonly>
+              <span class="unit">目標利益率を達成する最低価格</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="saveProduct()">💾 商品を保存</button>
+        <button class="btn btn-clear" onclick="clearForm()" style="width:auto;padding:10px 16px">クリア</button>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- RIGHT: RESULTS -->
+    <div>
+      <div class="card" style="position:sticky;top:16px">
+        <div class="card-header"><span class="icon">📊</span> 原価計算結果</div>
+        <div class="card-body">
+
+          <div class="cost-row">
+            <span class="cost-label">仕入れ原価</span>
+            <span class="cost-val" id="r-purchase">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">中国国内送料</span>
+            <span class="cost-val" id="r-chinaship">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">CKB代行手数料</span>
+            <span class="cost-val" id="r-agency">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">CKBプラン月額按分</span>
+            <span class="cost-val" id="r-monthly">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">国際送料</span>
+            <span class="cost-val" id="r-intlship">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">関税</span>
+            <span class="cost-val" id="r-customs">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">輸入消費税（10%）</span>
+            <span class="cost-val" id="r-importtax">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">国内送料</span>
+            <span class="cost-val" id="r-domship">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">梱包費</span>
+            <span class="cost-val" id="r-pack">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">FBA手数料</span>
+            <span class="cost-val" id="r-fba">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">Amazon手数料</span>
+            <span class="cost-val" id="r-amazon">—</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-label">その他</span>
+            <span class="cost-val" id="r-other">—</span>
+          </div>
+
+          <div class="cost-row total">
+            <span class="cost-label">総コスト</span>
+            <span class="cost-val" id="r-total">—</span>
+          </div>
+
+          <div class="profit-box neutral" id="profitBox">
+            <div class="profit-rate neutral" id="profitRate">— %</div>
+            <div class="profit-label">利益率（売上高利益率）</div>
+            <div class="verdict" id="verdict">—</div>
+            <div class="profit-sub" id="profitSub">販売価格と仕入れ価格を入力してください</div>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /right -->
+
+  </div><!-- /grid -->
+
+  <!-- PRODUCT LIST -->
+  <div class="card">
+    <div class="card-body">
+      <div class="list-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <h2>商品一覧</h2>
+          <span class="count-badge" id="productCount">0件</span>
+        </div>
+        <button class="btn btn-sm btn-export" onclick="exportCSV()">📥 CSV出力</button>
+      </div>
+      <div class="table-wrap">
+        <table id="productTable">
+          <thead>
+            <tr>
+              <th></th>
+              <th>商品名</th>
+              <th>カテゴリ</th>
+              <th>仕入れ値(CNY)</th>
+              <th>数量</th>
+              <th>総コスト(円)</th>
+              <th>販売価格(円)</th>
+              <th>利益(円)</th>
+              <th>利益率</th>
+              <th>判定</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="productBody">
+            <tr><td colspan="11"><div class="empty-state"><div class="icon">📋</div>保存された商品がありません</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+let exchangeRate = null;
+let products = JSON.parse(localStorage.getItem('ckb_products') || '[]');
+let editingId = null;
+
+const CUSTOMS_RATES = { toys: 0, sports: 0.022, goods: 0.04, custom: 0 };
+const CATEGORY_LABELS = { toys:'おもちゃ', sports:'スポーツ', goods:'雑貨', custom:'カスタム' };
+
+// ─── Exchange Rate ────────────────────────────────────────
+async function fetchRate() {
+  document.getElementById('rateVal').textContent = '取得中...';
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/CNY');
+    const data = await res.json();
+    exchangeRate = data.rates.JPY;
+    document.getElementById('rateVal').textContent = exchangeRate.toFixed(2) + ' 円/元';
+    calculate();
+  } catch(e) {
+    try {
+      // fallback
+      const res2 = await fetch('https://api.exchangerate.host/latest?base=CNY&symbols=JPY');
+      const data2 = await res2.json();
+      exchangeRate = data2.rates.JPY;
+      document.getElementById('rateVal').textContent = exchangeRate.toFixed(2) + ' 円/元';
+      calculate();
+    } catch(e2) {
+      exchangeRate = 21;
+      document.getElementById('rateVal').textContent = '21.00 円/元（手動）';
+    }
+  }
+}
+
+// ─── Helpers ─────────────────────────────────────────────
+const n = id => parseFloat(document.getElementById(id).value) || 0;
+const v = id => document.getElementById(id).value;
+const fmt = val => val === 0 ? '¥0' : '¥' + Math.round(val).toLocaleString();
+const fmtCNY = val => val === 0 ? '0元' : Math.round(val) + '元';
+
+function calcIntlShipping(method, actualWeight, l, w, h) {
+  if (method === 'manual') return n('manualShipping');
+  const divisor = method === 'sagawa' ? 8000 : 5000;
+  const volWeight = (l && w && h) ? (l * w * h) / divisor : 0;
+  const billed = Math.max(actualWeight || 0, volWeight);
+  if (billed <= 0) return 0;
+  const units = Math.ceil(billed / 0.5);
+  if (method === 'sagawa') return 38 + Math.max(0, units - 1) * 10;
+  if (method === 'yamato') return 48 + Math.max(0, units - 1) * 8;
+  return 0;
+}
+
+function getAmazonFeeRate(category, price) {
+  if (document.getElementById('useCustomAmazonFee').checked) {
+    return n('customAmazonFeeRate') / 100;
+  }
+  if (category === 'toys') return price >= 1500 ? 0.15 : 0.08;
+  return 0.10;
+}
+
+// ─── Main Calculation ─────────────────────────────────────
+function calculate() {
+  const rate = exchangeRate || 21;
+  const category = v('category');
+  const method = v('shippingMethod');
+  const sellingPrice = n('sellingPrice');
+
+  // Customs rate
+  const useCustomCustoms = document.getElementById('useCustomCustoms').checked;
+  const customsRate = useCustomCustoms ? n('customCustomsRate') / 100 : CUSTOMS_RATES[category];
+  document.getElementById('autoCustomsRate').value = (customsRate * 100).toFixed(1) + '%';
+  document.getElementById('customCustomsRate').disabled = !useCustomCustoms;
+
+  // Amazon fee rate
+  const amazonFeeRate = getAmazonFeeRate(category, sellingPrice);
+  document.getElementById('autoAmazonFee').value = (amazonFeeRate * 100).toFixed(1) + '%';
+  document.getElementById('customAmazonFeeField').style.display =
+    document.getElementById('useCustomAmazonFee').checked ? 'block' : 'none';
+
+  // Costs
+  const purchaseCostJPY = n('unitPrice') * n('quantity') * rate;
+  const chinaShippingJPY = n('chinaShipping') * rate;
+  const agencyFeeJPY = purchaseCostJPY * (n('agencyFeeRate') / 100);
+  const monthlyFeeJPY = n('monthlyFee');
+
+  const l = n('dimL'), w = n('dimW'), h = n('dimH'), aw = n('actualWeight');
+  const intlShippingCNY = calcIntlShipping(method, aw, l, w, h);
+  const intlShippingJPY = intlShippingCNY * rate;
+
+  // Show shipping hint
+  const hint = document.getElementById('shippingCalcHint');
+  if (method !== 'manual' && (aw || (l && w && h))) {
+    const divisor = method === 'sagawa' ? 8000 : 5000;
+    const volW = (l && w && h) ? ((l * w * h) / divisor).toFixed(3) : '—';
+    const billed = Math.max(aw || 0, parseFloat(volW) || 0);
+    hint.style.display = 'block';
+    hint.textContent = `容積重量：${volW}kg / 実重量：${aw || 0}kg / 請求重量：${billed.toFixed(3)}kg → 送料：${fmtCNY(intlShippingCNY)}（≈${fmt(intlShippingJPY)}）`;
+  } else {
+    hint.style.display = 'none';
+  }
+
+  // CIF for customs
+  const cifJPY = purchaseCostJPY + chinaShippingJPY + intlShippingJPY;
+  const customsJPY = cifJPY * customsRate;
+  const importTaxJPY = (cifJPY + customsJPY) * 0.10;
+
+  const domesticShipping = n('domesticShipping');
+  const packaging = n('packaging');
+  const fba = n('fba');
+  const otherCost = n('otherCost');
+  const amazonFeeJPY = sellingPrice * amazonFeeRate;
+
+  const totalCost = purchaseCostJPY + chinaShippingJPY + agencyFeeJPY + monthlyFeeJPY +
+                    intlShippingJPY + customsJPY + importTaxJPY +
+                    domesticShipping + packaging + fba + otherCost + amazonFeeJPY;
+
+  const profit = sellingPrice - totalCost;
+  const profitRate = sellingPrice > 0 ? (profit / sellingPrice) * 100 : null;
+  const targetMargin = n('targetMargin');
+  const suggestedPrice = totalCost > 0 ? totalCost / (1 - targetMargin / 100) : null;
+
+  // Suggested price
+  document.getElementById('suggestedPrice').value =
+    suggestedPrice ? '¥' + Math.ceil(suggestedPrice).toLocaleString() : '—';
+
+  // Update result rows
+  document.getElementById('r-purchase').textContent = purchaseCostJPY > 0 ? fmt(purchaseCostJPY) : '—';
+  document.getElementById('r-chinaship').textContent = chinaShippingJPY > 0 ? fmt(chinaShippingJPY) : '—';
+  document.getElementById('r-agency').textContent = agencyFeeJPY > 0 ? fmt(agencyFeeJPY) : '—';
+  document.getElementById('r-monthly').textContent = monthlyFeeJPY > 0 ? fmt(monthlyFeeJPY) : '—';
+  document.getElementById('r-intlship').textContent = intlShippingJPY > 0 ? fmt(intlShippingJPY) : '—';
+  document.getElementById('r-customs').textContent = fmt(customsJPY);
+  document.getElementById('r-importtax').textContent = fmt(importTaxJPY);
+  document.getElementById('r-domship').textContent = domesticShipping > 0 ? fmt(domesticShipping) : '—';
+  document.getElementById('r-pack').textContent = packaging > 0 ? fmt(packaging) : '—';
+  document.getElementById('r-fba').textContent = fba > 0 ? fmt(fba) : '—';
+  document.getElementById('r-amazon').textContent = amazonFeeJPY > 0 ? fmt(amazonFeeJPY) : '—';
+  document.getElementById('r-other').textContent = otherCost > 0 ? fmt(otherCost) : '—';
+  document.getElementById('r-total').textContent = totalCost > 0 ? fmt(totalCost) : '—';
+
+  // Profit display
+  const box = document.getElementById('profitBox');
+  const rateEl = document.getElementById('profitRate');
+  const verdictEl = document.getElementById('verdict');
+  const subEl = document.getElementById('profitSub');
+
+  if (profitRate === null) {
+    box.className = 'profit-box neutral';
+    rateEl.className = 'profit-rate neutral';
+    rateEl.textContent = '— %';
+    verdictEl.textContent = '—';
+    subEl.textContent = '販売価格を入力してください';
+  } else {
+    const ok = profitRate >= targetMargin;
+    box.className = 'profit-box ' + (ok ? 'ok' : 'ng');
+    rateEl.className = 'profit-rate ' + (ok ? 'ok' : 'ng');
+    rateEl.textContent = profitRate.toFixed(1) + '%';
+    verdictEl.className = 'verdict ' + (ok ? 'ok' : 'ng');
+    verdictEl.textContent = ok ? '✅ 仕入れOK！' : '❌ 利益率不足';
+    subEl.textContent = `利益：${fmt(profit)} ／ 目標：${targetMargin}%`;
+  }
+
+  return { purchaseCostJPY, chinaShippingJPY, agencyFeeJPY, monthlyFeeJPY,
+           intlShippingJPY, customsJPY, importTaxJPY, domesticShipping,
+           packaging, fba, otherCost, amazonFeeJPY, totalCost, profit, profitRate };
+}
+
+// ─── Shipping Method UI ───────────────────────────────────
+function onShippingMethodChange() {
+  const method = v('shippingMethod');
+  document.getElementById('manualShippingRow').style.display = method === 'manual' ? 'block' : 'none';
+  calculate();
+}
+
+// ─── Image Preview ────────────────────────────────────────
+function previewImg() {
+  const url = v('imageUrl');
+  const img = document.getElementById('imgPreview');
+  if (url) { img.src = url; img.style.display = 'block'; }
+  else img.style.display = 'none';
+}
+
+// ─── Save Product ─────────────────────────────────────────
+function saveProduct() {
+  const name = v('productName');
+  if (!name) { alert('商品名を入力してください'); return; }
+
+  const result = calculate();
+  const category = v('category');
+  const sellingPrice = n('sellingPrice');
+
+  const product = {
+    id: editingId || Date.now(),
+    name,
+    category,
+    categoryLabel: CATEGORY_LABELS[category],
+    url: v('productUrl'),
+    imageUrl: v('imageUrl'),
+    unitPrice: n('unitPrice'),
+    quantity: n('quantity'),
+    chinaShipping: n('chinaShipping'),
+    agencyFeeRate: n('agencyFeeRate'),
+    monthlyFee: n('monthlyFee'),
+    shippingMethod: v('shippingMethod'),
+    actualWeight: n('actualWeight'),
+    dimL: n('dimL'), dimW: n('dimW'), dimH: n('dimH'),
+    manualShipping: n('manualShipping'),
+    domesticShipping: n('domesticShipping'),
+    packaging: n('packaging'),
+    fba: n('fba'),
+    otherCost: n('otherCost'),
+    sellingPrice,
+    targetMargin: n('targetMargin'),
+    useCustomCustoms: document.getElementById('useCustomCustoms').checked,
+    customCustomsRate: n('customCustomsRate'),
+    useCustomAmazonFee: document.getElementById('useCustomAmazonFee').checked,
+    customAmazonFeeRate: n('customAmazonFeeRate'),
+    ...result,
+    savedAt: new Date().toLocaleDateString('ja-JP')
+  };
+
+  if (editingId) {
+    const idx = products.findIndex(p => p.id === editingId);
+    if (idx >= 0) products[idx] = product;
+    editingId = null;
+  } else {
+    products.push(product);
+  }
+
+  localStorage.setItem('ckb_products', JSON.stringify(products));
+  renderTable();
+  clearForm();
+  alert('✅ 保存しました！');
+}
+
+// ─── Load Product for Editing ─────────────────────────────
+function loadProduct(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  editingId = id;
+
+  const setVal = (id, val) => { const el = document.getElementById(id); if(el) el.value = val || ''; };
+  setVal('productName', p.name);
+  setVal('category', p.category);
+  setVal('productUrl', p.url);
+  setVal('imageUrl', p.imageUrl);
+  setVal('unitPrice', p.unitPrice);
+  setVal('quantity', p.quantity);
+  setVal('chinaShipping', p.chinaShipping);
+  setVal('agencyFeeRate', p.agencyFeeRate);
+  setVal('monthlyFee', p.monthlyFee);
+  setVal('shippingMethod', p.shippingMethod);
+  setVal('actualWeight', p.actualWeight);
+  setVal('dimL', p.dimL); setVal('dimW', p.dimW); setVal('dimH', p.dimH);
+  setVal('manualShipping', p.manualShipping);
+  setVal('domesticShipping', p.domesticShipping);
+  setVal('packaging', p.packaging);
+  setVal('fba', p.fba);
+  setVal('otherCost', p.otherCost);
+  setVal('sellingPrice', p.sellingPrice);
+  setVal('targetMargin', p.targetMargin || 30);
+  setVal('customCustomsRate', p.customCustomsRate);
+  setVal('customAmazonFeeRate', p.customAmazonFeeRate);
+
+  document.getElementById('useCustomCustoms').checked = p.useCustomCustoms;
+  document.getElementById('useCustomAmazonFee').checked = p.useCustomAmazonFee;
+  onShippingMethodChange();
+  previewImg();
+  calculate();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── Delete Product ───────────────────────────────────────
+function deleteProduct(id) {
+  if (!confirm('この商品を削除しますか？')) return;
+  products = products.filter(p => p.id !== id);
+  localStorage.setItem('ckb_products', JSON.stringify(products));
+  renderTable();
+}
+
+// ─── Render Table ─────────────────────────────────────────
+function renderTable() {
+  const tbody = document.getElementById('productBody');
+  document.getElementById('productCount').textContent = products.length + '件';
+
+  if (products.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11"><div class="empty-state"><div class="icon">📋</div>保存された商品がありません</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = products.map(p => {
+    const pr = p.profitRate;
+    const ok = pr !== null && pr >= (p.targetMargin || 30);
+    const imgCell = p.imageUrl
+      ? `<img class="td-img" src="${escHtml(p.imageUrl)}" onerror="this.style.display='none'" alt="">`
+      : '<span style="color:#CBD5E1;font-size:20px">📦</span>';
+    return `<tr>
+      <td>${imgCell}</td>
+      <td class="td-name" title="${escHtml(p.name)}">${escHtml(p.name)}</td>
+      <td>${escHtml(p.categoryLabel || p.category)}</td>
+      <td>¥${(p.unitPrice||0).toLocaleString()}元 × ${p.quantity||1}</td>
+      <td>${p.quantity||1}個</td>
+      <td>${p.totalCost > 0 ? fmt(p.totalCost) : '—'}</td>
+      <td>${p.sellingPrice > 0 ? fmt(p.sellingPrice) : '—'}</td>
+      <td style="color:${p.profit>=0?'#059669':'#DC2626'}">${p.profit !== undefined ? fmt(p.profit) : '—'}</td>
+      <td style="font-weight:700;color:${ok?'#059669':'#DC2626'}">${pr !== null && pr !== undefined ? pr.toFixed(1)+'%' : '—'}</td>
+      <td>${pr !== null && pr !== undefined ? (ok ? '<span class="badge-ok">OK</span>' : '<span class="badge-ng">NG</span>') : '—'}</td>
+      <td class="td-actions">
+        <button class="btn btn-sm btn-edit" onclick="loadProduct(${p.id})">編集</button>
+        <button class="btn btn-sm btn-del" onclick="deleteProduct(${p.id})">削除</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Clear Form ───────────────────────────────────────────
+function clearForm() {
+  editingId = null;
+  ['productName','productUrl','imageUrl','unitPrice','chinaShipping','agencyFeeRate',
+   'monthlyFee','actualWeight','dimL','dimW','dimH','manualShipping',
+   'domesticShipping','packaging','fba','otherCost','sellingPrice',
+   'customCustomsRate','customAmazonFeeRate'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('quantity').value = 1;
+  document.getElementById('targetMargin').value = 30;
+  document.getElementById('category').value = 'toys';
+  document.getElementById('shippingMethod').value = 'sagawa';
+  document.getElementById('useCustomCustoms').checked = false;
+  document.getElementById('useCustomAmazonFee').checked = false;
+  document.getElementById('imgPreview').style.display = 'none';
+  document.getElementById('manualShippingRow').style.display = 'none';
+  document.getElementById('shippingCalcHint').style.display = 'none';
+  calculate();
+}
+
+// ─── Export CSV ───────────────────────────────────────────
+function exportCSV() {
+  if (products.length === 0) { alert('保存された商品がありません'); return; }
+  const headers = ['商品名','カテゴリ','仕入れ値(CNY)','数量','総コスト(円)','販売価格(円)','利益(円)','利益率(%)','判定','保存日'];
+  const rows = products.map(p => [
+    p.name, p.categoryLabel || p.category,
+    p.unitPrice, p.quantity,
+    Math.round(p.totalCost || 0),
+    p.sellingPrice || 0,
+    Math.round(p.profit || 0),
+    p.profitRate !== null && p.profitRate !== undefined ? p.profitRate.toFixed(1) : '',
+    p.profitRate >= (p.targetMargin || 30) ? 'OK' : 'NG',
+    p.savedAt || ''
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  a.download = '中国輸入原価_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ─── Init ─────────────────────────────────────────────────
+fetchRate();
+renderTable();
+calculate();
+</script>
+</body>
+</html>
