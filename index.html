@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>中国輸入 原価計算ツール</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;background:#EFF2F7;color:#1E293B;min-height:100vh}
@@ -448,9 +449,9 @@ tr:hover td{background:#FAFBFF}
       <div class="drop-zone" id="dropZone" onclick="document.getElementById('csvFileInput').click()">
         <div class="dz-icon">📄</div>
         <p><strong>クリックまたはドラッグ</strong>でCKBのCSVファイルを読み込む</p>
-        <p style="margin-top:4px;font-size:11px">CKB管理画面からダウンロードしたCSV/TSVファイルに対応</p>
+        <p style="margin-top:4px;font-size:11px">CSV / TSV / Excel（.xls .xlsx）に対応</p>
       </div>
-      <input type="file" id="csvFileInput" accept=".csv,.tsv,.txt" onchange="handleCsvFile(event)">
+      <input type="file" id="csvFileInput" accept=".csv,.tsv,.txt,.xls,.xlsx" onchange="handleCsvFile(event)">
 
       <div id="csvPreviewArea" style="display:none">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;margin-bottom:8px">
@@ -939,7 +940,22 @@ function handleCsvFile(e) {
 }
 
 function parseCsvFile(file) {
+  const isExcel = /\.(xls|xlsx)$/i.test(file.name);
   const reader = new FileReader();
+
+  if (isExcel) {
+    reader.onload = ev => {
+      const wb = XLSX.read(ev.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      if (rows.length < 2) { alert('データが見つかりません'); return; }
+      const headers = rows[0].map(h => String(h).trim());
+      processRows(headers, rows.slice(1));
+    };
+    reader.readAsArrayBuffer(file);
+    return;
+  }
+
   reader.onload = ev => {
     const text = ev.target.result;
     const lines = text.split(/\r?\n/).filter(l => l.trim());
@@ -948,6 +964,13 @@ function parseCsvFile(file) {
     // 区切り文字を自動判定（タブ優先）
     const sep = lines[0].includes('\t') ? '\t' : ',';
     const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g, ''));
+    const rawRows = lines.slice(1).map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, '')));
+    processRows(headers, rawRows);
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function processRows(headers, rawRows) {
 
     const idx = {
       name:     headers.findIndex(h => h === '商品情報'),
@@ -961,8 +984,8 @@ function parseCsvFile(file) {
       total:      headers.findIndex(h => h === '合計額（清算後）'),
     };
 
-    csvRows = lines.slice(1).map((line, i) => {
-      const cols = line.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+    csvRows = rawRows.map((cols, i) => {
+      cols = cols.map(c => String(c).trim().replace(/^"|"$/g, ''));
       const qty = parseFloat(cols[idx.qty]) || 1;
       const priceCNY = parseFloat(cols[idx.price]) || 0;
       const priceAfterJPY = parseFloat(cols[idx.priceAfter]) || 0;
