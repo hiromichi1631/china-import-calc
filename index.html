@@ -1013,8 +1013,6 @@ function processRows(headers, rawRows) {
     document.getElementById('csvRowCount').textContent = csvRows.length + '件';
     document.getElementById('csvPreviewArea').style.display = 'block';
     renderCsvTable();
-  };
-  reader.readAsText(file, 'UTF-8');
 }
 
 function renderCsvTable() {
