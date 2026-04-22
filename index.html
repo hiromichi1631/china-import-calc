@@ -110,6 +110,25 @@ tr:hover td{background:#FAFBFF}
 
 /* INTL SHIPPING CALC DISPLAY */
 .calc-hint{background:#FFF7ED;border:1px solid #FED7AA;border-radius:7px;padding:8px 12px;font-size:12px;color:#92400E;margin-top:8px;display:none}
+
+/* CSV IMPORT */
+.drop-zone{border:2px dashed #93C5FD;border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:#F8FAFF}
+.drop-zone:hover,.drop-zone.drag-over{border-color:#3B82F6;background:#EFF6FF}
+.drop-zone .dz-icon{font-size:32px;margin-bottom:8px}
+.drop-zone p{font-size:13px;color:#64748B}
+.drop-zone strong{color:#2563EB}
+#csvFileInput{display:none}
+.import-table-wrap{overflow-x:auto;margin-top:12px}
+.import-table{width:100%;border-collapse:collapse;font-size:12px;min-width:900px}
+.import-table th{background:#F1F5F9;padding:8px 10px;text-align:left;font-weight:600;color:#475569;border-bottom:2px solid #E2E8F0;white-space:nowrap}
+.import-table td{padding:6px 8px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+.import-table input[type=number],.import-table select{padding:5px 7px;font-size:12px;border-radius:5px;border:1px solid #CBD5E1;width:100%}
+.import-table tr:hover td{background:#FAFBFF}
+.import-table .td-name{max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.import-row-result{font-size:12px;font-weight:700;white-space:nowrap}
+.import-row-result.ok{color:#059669}
+.import-row-result.ng{color:#DC2626}
+.import-row-result.pending{color:#94A3B8}
 </style>
 </head>
 <body>
@@ -421,6 +440,86 @@ tr:hover td{background:#FAFBFF}
     </div><!-- /right -->
 
   </div><!-- /grid -->
+
+  <!-- CSV IMPORT -->
+  <div class="card">
+    <div class="card-header"><span class="icon">📂</span> CKB CSVインポート</div>
+    <div class="card-body">
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('csvFileInput').click()">
+        <div class="dz-icon">📄</div>
+        <p><strong>クリックまたはドラッグ</strong>でCKBのCSVファイルを読み込む</p>
+        <p style="margin-top:4px;font-size:11px">CKB管理画面からダウンロードしたCSV/TSVファイルに対応</p>
+      </div>
+      <input type="file" id="csvFileInput" accept=".csv,.tsv,.txt" onchange="handleCsvFile(event)">
+
+      <div id="csvPreviewArea" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;margin-bottom:8px">
+          <div style="font-size:13px;font-weight:600">読み込み結果 <span id="csvRowCount" class="count-badge">0件</span></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-sm" style="background:#F1F5F9;color:#475569" onclick="calcAllImportRows()">🔄 全行を計算</button>
+            <button class="btn btn-sm btn-primary" style="width:auto" onclick="saveAllImportRows()">💾 全行を保存</button>
+          </div>
+        </div>
+
+        <!-- 共通設定 -->
+        <div style="background:#F8FAFF;border:1px solid #E2E8F0;border-radius:8px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+          <div class="field">
+            <label>共通：配送方法</label>
+            <select id="csv_shippingMethod" onchange="calcAllImportRows()">
+              <option value="sagawa">佐川急便（D2C）</option>
+              <option value="yamato">ヤマト運輸（D2C）</option>
+              <option value="manual">手動入力</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>共通：国内送料（円）</label>
+            <input type="number" id="csv_domesticShipping" placeholder="0" oninput="calcAllImportRows()">
+          </div>
+          <div class="field">
+            <label>共通：梱包費（円）</label>
+            <input type="number" id="csv_packaging" placeholder="0" oninput="calcAllImportRows()">
+          </div>
+          <div class="field">
+            <label>共通：FBA手数料（円）</label>
+            <input type="number" id="csv_fba" placeholder="0" oninput="calcAllImportRows()">
+          </div>
+          <div class="field">
+            <label>共通：目標利益率（%）</label>
+            <input type="number" id="csv_targetMargin" placeholder="30" value="30" oninput="calcAllImportRows()">
+          </div>
+          <div class="field">
+            <label>共通：Amazonカテゴリ</label>
+            <select id="csv_category" onchange="calcAllImportRows()">
+              <option value="toys">おもちゃ・ホビー</option>
+              <option value="sports">スポーツ</option>
+              <option value="goods">雑貨・ホーム</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="import-table-wrap">
+          <table class="import-table">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" style="width:14px;height:14px"></th>
+                <th>商品名</th>
+                <th>SKU</th>
+                <th>数量</th>
+                <th>仕入れ値(CNY)</th>
+                <th>中国送料(CNY)</th>
+                <th>手数料(円)</th>
+                <th>重量(kg)</th>
+                <th>販売価格(円)</th>
+                <th>総コスト</th>
+                <th>利益率</th>
+              </tr>
+            </thead>
+            <tbody id="csvImportBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- PRODUCT LIST -->
   <div class="card">
@@ -819,6 +918,201 @@ function exportCSV() {
   const a = document.createElement('a'); a.href = url;
   a.download = '中国輸入原価_' + new Date().toISOString().slice(0,10) + '.csv';
   a.click(); URL.revokeObjectURL(url);
+}
+
+// ─── CSV Import ───────────────────────────────────────────
+let csvRows = [];
+
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) parseCsvFile(file);
+});
+
+function handleCsvFile(e) {
+  const file = e.target.files[0];
+  if (file) parseCsvFile(file);
+  e.target.value = '';
+}
+
+function parseCsvFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const text = ev.target.result;
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) { alert('データが見つかりません'); return; }
+
+    // 区切り文字を自動判定（タブ優先）
+    const sep = lines[0].includes('\t') ? '\t' : ',';
+    const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g, ''));
+
+    const idx = {
+      name:     headers.findIndex(h => h === '商品情報'),
+      sku:      headers.findIndex(h => h === 'お客様SKU'),
+      qty:      headers.findIndex(h => h === '数量'),
+      currency: headers.findIndex(h => h === '通貨'),
+      price:    headers.findIndex(h => h === '商品代金'),
+      priceAfter: headers.findIndex(h => h === '商品代金（清算後）'),
+      chinaShip:  headers.findIndex(h => h === '中国国内送料'),
+      fee:        headers.findIndex(h => h === '手数料'),
+      total:      headers.findIndex(h => h === '合計額（清算後）'),
+    };
+
+    csvRows = lines.slice(1).map((line, i) => {
+      const cols = line.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+      const qty = parseFloat(cols[idx.qty]) || 1;
+      const priceCNY = parseFloat(cols[idx.price]) || 0;
+      const priceAfterJPY = parseFloat(cols[idx.priceAfter]) || 0;
+      const currency = idx.currency >= 0 ? cols[idx.currency] : 'CNY';
+      // 単価：CNY列があればCNYで保持、なければ清算後JPY
+      const unitPriceCNY = currency === 'CNY' ? priceCNY / qty : 0;
+      const unitPriceJPY = priceAfterJPY / qty; // fallback
+
+      return {
+        rowId: i,
+        name: cols[idx.name] || '（不明）',
+        sku: idx.sku >= 0 ? cols[idx.sku] : '',
+        qty,
+        currency,
+        unitPriceCNY,
+        unitPriceJPY,
+        chinaShipCNY: idx.chinaShip >= 0 ? (parseFloat(cols[idx.chinaShip]) || 0) : 0,
+        feeJPY: idx.fee >= 0 ? (parseFloat(cols[idx.fee]) || 0) : 0,
+        selected: true,
+        weight: 0,
+        sellingPrice: 0,
+      };
+    }).filter(r => r.name && r.name !== '（不明）' || r.unitPriceCNY > 0);
+
+    document.getElementById('csvRowCount').textContent = csvRows.length + '件';
+    document.getElementById('csvPreviewArea').style.display = 'block';
+    renderCsvTable();
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function renderCsvTable() {
+  const tbody = document.getElementById('csvImportBody');
+  const rate = exchangeRate || 21;
+  tbody.innerHTML = csvRows.map(r => {
+    const { result, profitRate } = calcImportRow(r);
+    const rateClass = profitRate === null ? 'pending' : profitRate >= (parseFloat(document.getElementById('csv_targetMargin').value) || 30) ? 'ok' : 'ng';
+    const rateText = profitRate === null ? '—' : profitRate.toFixed(1) + '%';
+    const costText = result ? fmt(result.totalCost) : '—';
+    return `<tr>
+      <td><input type="checkbox" ${r.selected ? 'checked' : ''} onchange="csvRows[${r.rowId}].selected=this.checked" style="width:14px;height:14px"></td>
+      <td class="td-name" title="${escHtml(r.name)}">${escHtml(r.name)}</td>
+      <td style="font-size:11px;color:#64748B">${escHtml(r.sku)}</td>
+      <td>${r.qty}</td>
+      <td>${r.unitPriceCNY > 0 ? r.unitPriceCNY.toFixed(1)+'元' : '¥'+Math.round(r.unitPriceJPY)}</td>
+      <td>${r.chinaShipCNY > 0 ? r.chinaShipCNY+'元' : '—'}</td>
+      <td>${r.feeJPY > 0 ? fmt(r.feeJPY) : '—'}</td>
+      <td><input type="number" min="0" step="0.1" placeholder="0.5" value="${r.weight || ''}"
+        oninput="csvRows[${r.rowId}].weight=parseFloat(this.value)||0;calcAllImportRows()" style="width:70px"></td>
+      <td><input type="number" min="0" placeholder="3980" value="${r.sellingPrice || ''}"
+        oninput="csvRows[${r.rowId}].sellingPrice=parseFloat(this.value)||0;calcAllImportRows()" style="width:90px"></td>
+      <td style="font-weight:600">${costText}</td>
+      <td class="import-row-result ${rateClass}">${rateText}</td>
+    </tr>`;
+  }).join('');
+}
+
+function calcImportRow(r) {
+  const rate = exchangeRate || 21;
+  const method = document.getElementById('csv_shippingMethod').value;
+  const category = document.getElementById('csv_category').value;
+  const domesticShipping = parseFloat(document.getElementById('csv_domesticShipping').value) || 0;
+  const packaging = parseFloat(document.getElementById('csv_packaging').value) || 0;
+  const fba = parseFloat(document.getElementById('csv_fba').value) || 0;
+  const targetMargin = parseFloat(document.getElementById('csv_targetMargin').value) || 30;
+
+  const purchaseJPY = r.unitPriceCNY > 0 ? r.unitPriceCNY * r.qty * rate : r.unitPriceJPY * r.qty;
+  const chinaShipJPY = r.chinaShipCNY * rate;
+
+  // 国際送料
+  let intlShipCNY = 0;
+  if (r.weight > 0) {
+    const units = Math.ceil(r.weight / 0.5);
+    intlShipCNY = method === 'sagawa' ? 38 + Math.max(0, units-1)*10
+                : method === 'yamato' ? 48 + Math.max(0, units-1)*8 : 0;
+  }
+  const intlShipJPY = intlShipCNY * rate;
+
+  const cifJPY = purchaseJPY + chinaShipJPY + intlShipJPY;
+  const customsRateVal = CUSTOMS_RATES[category] || 0;
+  const customsJPY = cifJPY * customsRateVal;
+  const importTaxJPY = (cifJPY + customsJPY) * 0.1;
+
+  const sellingPrice = r.sellingPrice || 0;
+  let amazonFeeRate = category === 'toys' ? (sellingPrice >= 1500 ? 0.15 : 0.08) : 0.10;
+  const amazonFeeJPY = sellingPrice * amazonFeeRate;
+
+  const totalCost = purchaseJPY + chinaShipJPY + r.feeJPY + intlShipJPY +
+                    customsJPY + importTaxJPY + domesticShipping + packaging + fba + amazonFeeJPY;
+
+  const profit = sellingPrice - totalCost;
+  const profitRate = sellingPrice > 0 ? (profit / sellingPrice) * 100 : null;
+
+  return { result: { totalCost, profit, profitRate }, profitRate };
+}
+
+function calcAllImportRows() { renderCsvTable(); }
+
+function toggleSelectAll(cb) { csvRows.forEach(r => r.selected = cb.checked); renderCsvTable(); }
+
+function saveAllImportRows() {
+  const rate = exchangeRate || 21;
+  const method = document.getElementById('csv_shippingMethod').value;
+  const category = document.getElementById('csv_category').value;
+  const domesticShipping = parseFloat(document.getElementById('csv_domesticShipping').value) || 0;
+  const packaging = parseFloat(document.getElementById('csv_packaging').value) || 0;
+  const fba = parseFloat(document.getElementById('csv_fba').value) || 0;
+  const targetMargin = parseFloat(document.getElementById('csv_targetMargin').value) || 30;
+
+  const toSave = csvRows.filter(r => r.selected);
+  if (toSave.length === 0) { alert('チェックされた商品がありません'); return; }
+
+  toSave.forEach(r => {
+    const { result } = calcImportRow(r);
+    const unitPrice = r.unitPriceCNY > 0 ? r.unitPriceCNY : 0;
+    const units = r.weight > 0 ? Math.ceil(r.weight / 0.5) : 0;
+    const intlShipCNY = r.weight > 0
+      ? (method === 'sagawa' ? 38 + Math.max(0,units-1)*10 : method === 'yamato' ? 48+Math.max(0,units-1)*8 : 0) : 0;
+
+    products.push({
+      id: Date.now() + r.rowId,
+      name: r.name,
+      category,
+      categoryLabel: CATEGORY_LABELS[category],
+      url: '', imageUrl: '',
+      unitPrice,
+      quantity: r.qty,
+      chinaShipping: r.chinaShipCNY,
+      agencyFeeRate: 0,
+      monthlyFee: 0,
+      shippingMethod: method,
+      actualWeight: r.weight,
+      dimL: 0, dimW: 0, dimH: 0,
+      manualShipping: 0,
+      domesticShipping, packaging, fba,
+      otherCost: r.feeJPY,
+      sellingPrice: r.sellingPrice || 0,
+      targetMargin,
+      useCustomCustoms: false, customCustomsRate: 0,
+      useCustomAmazonFee: false, customAmazonFeeRate: 0,
+      ...result.result,
+      savedAt: new Date().toLocaleDateString('ja-JP'),
+    });
+  });
+
+  localStorage.setItem('ckb_products', JSON.stringify(products));
+  renderTable();
+  alert(`✅ ${toSave.length}件を保存しました！`);
+  document.getElementById('csvPreviewArea').style.display = 'none';
+  csvRows = [];
 }
 
 // ─── Init ─────────────────────────────────────────────────
