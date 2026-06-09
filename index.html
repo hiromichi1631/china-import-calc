@@ -166,6 +166,9 @@ tr:hover td{background:#FAFBFF}
                 <option value="toys">おもちゃ・ホビー</option>
                 <option value="sports">スポーツ・アウトドア</option>
                 <option value="goods">雑貨・ホーム</option>
+                <option value="car">カー用品</option>
+                <option value="kitchen">ホーム＆キッチン</option>
+                <option value="stationery">文房具</option>
                 <option value="custom">カスタム</option>
               </select>
             </div>
@@ -492,8 +495,11 @@ tr:hover td{background:#FAFBFF}
             <label>共通：Amazonカテゴリ</label>
             <select id="csv_category" onchange="calcAllImportRows()">
               <option value="toys">おもちゃ・ホビー</option>
-              <option value="sports">スポーツ</option>
+              <option value="sports">スポーツ・アウトドア</option>
               <option value="goods">雑貨・ホーム</option>
+              <option value="car">カー用品</option>
+              <option value="kitchen">ホーム＆キッチン</option>
+              <option value="stationery">文房具</option>
             </select>
           </div>
         </div>
@@ -565,8 +571,8 @@ let exchangeRate = null;
 let products = JSON.parse(localStorage.getItem('ckb_products') || '[]');
 let editingId = null;
 
-const CUSTOMS_RATES = { toys: 0, sports: 0.022, goods: 0.04, custom: 0 };
-const CATEGORY_LABELS = { toys:'おもちゃ', sports:'スポーツ', goods:'雑貨', custom:'カスタム' };
+const CUSTOMS_RATES = { toys: 0, sports: 0.022, goods: 0.04, car: 0.03, kitchen: 0.04, stationery: 0.02, custom: 0 };
+const CATEGORY_LABELS = { toys:'おもちゃ', sports:'スポーツ', goods:'雑貨', car:'カー用品', kitchen:'ホーム&キッチン', stationery:'文房具', custom:'カスタム' };
 
 // ─── Exchange Rate ────────────────────────────────────────
 async function fetchRate() {
@@ -615,6 +621,7 @@ function getAmazonFeeRate(category, price) {
     return n('customAmazonFeeRate') / 100;
   }
   if (category === 'toys') return price >= 1500 ? 0.15 : 0.08;
+  if (category === 'stationery') return 0.08;
   return 0.10;
 }
 
